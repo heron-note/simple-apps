@@ -191,7 +191,6 @@
 
       const now = audioCtx.currentTime;
       
-      // 平和の鐘・梵鐘の響きを再現する倍音構成（周波数比と減衰比）
       const partials = [
         { freqRatio: 1.0,  gainRatio: 1.0,  decay: 8.0 },
         { freqRatio: 1.35, gainRatio: 0.6,  decay: 6.5 },
@@ -201,7 +200,7 @@
         { freqRatio: 4.80, gainRatio: 0.1,  decay: 1.5 }
       ];
 
-      const baseFreq = 261.63; // C4（落ち着いた音高）
+      const baseFreq = 261.63; // C4
       const masterGain = audioCtx.createGain();
       masterGain.gain.setValueAtTime(0.4, now);
       masterGain.connect(audioCtx.destination);
@@ -210,13 +209,12 @@
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
 
-        // わずかにデチューンして深みのあるうねり（余韻）を付加
         osc.type = 'sine';
         osc.frequency.setValueAtTime(baseFreq * p.freqRatio + (Math.random() - 0.5) * 1.5, now);
 
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(p.gainRatio, now + 0.02); // アタック
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);   // ディケイ
+        gain.gain.exponentialRampToValueAtTime(p.gainRatio, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
 
         osc.connect(gain);
         gain.connect(masterGain);
@@ -245,7 +243,6 @@
       ringBtn.classList.add('active');
       setTimeout(() => ringBtn.classList.remove('active'), 1000);
 
-      // 既に動いている場合はリセット
       clearInterval(timerInterval);
       secondsLeft = 60;
       timerEl.textContent = formatTime(secondsLeft);
@@ -253,14 +250,13 @@
       statusEl.textContent = '黙祷中… 心を静かに寄り添わせてください';
       btnText.textContent = '再び鳴らす';
 
-      // 鶴をふわりと飛び立たせる
       spawnCranes(7);
 
       timerInterval = setInterval(() => {
         secondsLeft--;
         timerEl.textContent = formatTime(secondsLeft);
 
-        if (secondsLeft % 10 === 0 && secondsLeft > 0) {
+        if (secondsLeft % 8 === 0 && secondsLeft > 0) {
           spawnCranes(3);
         }
 
@@ -275,7 +271,7 @@
 
     ringBtn.addEventListener('click', startSilence);
 
-    // --- Canvas: 折り鶴が舞い上がるアニメーション ---
+    // --- Canvas: 改良版 折り鶴アニメーション ---
     const canvas = document.getElementById('crane-canvas');
     const ctx = canvas.getContext('2d');
     let width, height;
@@ -292,53 +288,107 @@
       constructor(x, y) {
         this.x = x || Math.random() * width;
         this.y = y || height + 20;
-        this.size = 12 + Math.random() * 10;
-        this.speedY = 0.8 + Math.random() * 1.2;
-        this.speedX = (Math.random() - 0.5) * 0.8;
-        this.flapSpeed = 0.04 + Math.random() * 0.03;
+        this.baseSize = 14 + Math.random() * 8; // 少し大きく
+        this.speedY = 0.6 + Math.random() * 1.0;
+        this.speedX = (Math.random() - 0.5) * 0.6;
+        this.flapSpeed = 0.03 + Math.random() * 0.03;
         this.flapAngle = Math.random() * Math.PI;
         this.opacity = 0;
-        this.maxOpacity = 0.35 + Math.random() * 0.4;
+        this.maxOpacity = 0.3 + Math.random() * 0.3;
+        this.phase = Math.random() * Math.PI * 2; // 個別のうねり
       }
 
       update() {
         this.y -= this.speedY;
-        this.x += Math.sin(this.y * 0.01) * 0.5 + this.speedX;
+        // ゆったりとした水平移動
+        this.x += Math.sin(this.y * 0.008 + this.phase) * 0.6 + this.speedX;
         this.flapAngle += this.flapSpeed;
 
         if (this.opacity < this.maxOpacity && this.y > height * 0.2) {
           this.opacity += 0.01;
         } else if (this.y <= height * 0.2) {
-          this.opacity -= 0.008;
+          this.opacity -= 0.005; // ゆっくり消える
         }
       }
 
       draw(c) {
-        const wingSpan = Math.sin(this.flapAngle) * this.size;
+        const s = this.baseSize;
+        // 翼の羽ばたきを表現するためのスケール（縦方向に伸縮）
+        const wingFlap = Math.sin(this.flapAngle) * 0.6 + 0.3; 
+        
         c.save();
         c.translate(this.x, this.y);
-        c.fillStyle = `rgba(255, 255, 255, ${Math.max(0, this.opacity)})`;
-        c.strokeStyle = `rgba(216, 195, 140, ${Math.max(0, this.opacity * 0.8)})`;
-        c.lineWidth = 1;
+        // わずかにランダムな傾きを付加
+        c.rotate(Math.sin(this.y * 0.01 + this.phase) * 0.1);
 
-        // 折り鶴のミニマルなポリゴンパス
+        const colorVal = 255;
+        c.fillStyle = `rgba(${colorVal}, ${colorVal}, ${colorVal}, ${Math.max(0, this.opacity)})`;
+        // 線を少し柔らかい色に
+        c.strokeStyle = `rgba(216, 195, 140, ${Math.max(0, this.opacity * 0.7)})`;
+        c.lineWidth = 1;
+        c.lineJoin = 'round'; // 角を丸く
+
+        // 1. 体・尾・頭（嘴）
         c.beginPath();
-        c.moveTo(0, -this.size);                 // 頭
-        c.lineTo(wingSpan, this.size * 0.2);     // 右翼
-        c.lineTo(0, this.size * 0.5);            // 尾
-        c.lineTo(-wingSpan, this.size * 0.2);    // 左翼
+        c.moveTo(0, -s * 0.2);       // 体中央
+        c.lineTo(s * 0.1, s * 0.6);   // 尾の付け根
+        c.lineTo(0, s);              // 尾の先端
+        c.lineTo(-s * 0.1, s * 0.6);  // 尾の付け根2
+        c.lineTo(0, -s * 0.2);       // 体中央に戻る
         c.closePath();
         c.fill();
         c.stroke();
+
+        // 頭と嘴
+        c.beginPath();
+        c.moveTo(0, -s * 0.2);
+        c.lineTo(0, -s * 0.8);        // 首の先端
+        c.lineTo(-s * 0.3, -s * 0.9); // 嘴
+        c.stroke();
+
+        // 2. 左翼（羽ばたきで形状が変わる）
+        c.beginPath();
+        c.moveTo(0, -s * 0.1);              // 肩
+        c.lineTo(-s * 1.2, -s * 0.4 * wingFlap); // 翼先端
+        c.lineTo(-s * 0.3, s * 0.3);         // 翼下部
+        c.lineTo(-s * 0.1, s * 0.1);         // 体への戻り
+        c.closePath();
+        c.fill();
+        c.stroke();
+
+        // 左翼の折り目
+        c.beginPath();
+        c.moveTo(-s * 0.1, s * 0.1);
+        c.lineTo(-s * 0.6, -s * 0.1 * wingFlap);
+        c.stroke();
+
+        // 3. 右翼
+        c.beginPath();
+        c.moveTo(0, -s * 0.1);              // 肩
+        c.lineTo(s * 1.2, -s * 0.4 * wingFlap);  // 翼先端
+        c.lineTo(s * 0.3, s * 0.3);          // 翼下部
+        c.lineTo(s * 0.1, s * 0.1);          // 体への戻り
+        c.closePath();
+        c.fill();
+        c.stroke();
+
+        // 右翼の折り目
+        c.beginPath();
+        c.moveTo(s * 0.1, s * 0.1);
+        c.lineTo(s * 0.6, -s * 0.1 * wingFlap);
+        c.stroke();
+
         c.restore();
       }
     }
 
     function spawnCranes(count) {
+      const centerX = width * 0.5;
       for (let i = 0; i < count; i++) {
         setTimeout(() => {
-          cranes.push(new Crane(width * 0.5 + (Math.random() - 0.5) * 200, height + 10));
-        }, i * 300);
+          // 中央付近から、少し散らして生成
+          cranes.push(new Crane(centerX + (Math.random() - 0.5) * 160, height + 10));
+        }, i * 250);
       }
     }
 
