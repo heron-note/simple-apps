@@ -3,7 +3,26 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- 基本メタタグ -->
   <title>平和への祈り - 1分間の黙祷</title>
+  <meta name="description" content="ただ、静かに、平和を祈る。八月十五日 正午の黙祷のための1分間タイマー。">
+
+  <!-- OGP設定 (noteリンクカード / SNS表示用) -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://heron-note.github.io/simple-apps/peace-bell.html">
+  <meta property="og:title" content="平和への祈り - 1分間の黙祷">
+  <meta property="og:description" content="ただ、静かに、平和を祈る。八月十五日 正午の黙祷のための1分間タイマー。">
+  <meta property="og:image" content="https://heron-note.github.io/simple-apps/ogp-peace-bell.png">
+  <meta property="og:site_name" content="平和への祈り">
+  <meta property="og:locale" content="ja_JP">
+
+  <!-- Twitter Card 設定 -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="平和への祈り - 1分間の黙祷">
+  <meta name="twitter:description" content="ただ、静かに、平和を祈る。八月十五日 正午の黙祷のための1分間タイマー。">
+  <meta name="twitter:image" content="https://heron-note.github.io/simple-apps/ogp-peace-bell.png">
+
   <style>
     :root {
       --bg-top: #1a1e29;
@@ -288,91 +307,85 @@
       constructor(x, y) {
         this.x = x || Math.random() * width;
         this.y = y || height + 20;
-        this.baseSize = 14 + Math.random() * 8; // 少し大きく
+        this.baseSize = 14 + Math.random() * 8;
         this.speedY = 0.6 + Math.random() * 1.0;
         this.speedX = (Math.random() - 0.5) * 0.6;
         this.flapSpeed = 0.03 + Math.random() * 0.03;
         this.flapAngle = Math.random() * Math.PI;
         this.opacity = 0;
         this.maxOpacity = 0.3 + Math.random() * 0.3;
-        this.phase = Math.random() * Math.PI * 2; // 個別のうねり
+        this.phase = Math.random() * Math.PI * 2;
       }
 
       update() {
         this.y -= this.speedY;
-        // ゆったりとした水平移動
         this.x += Math.sin(this.y * 0.008 + this.phase) * 0.6 + this.speedX;
         this.flapAngle += this.flapSpeed;
 
         if (this.opacity < this.maxOpacity && this.y > height * 0.2) {
           this.opacity += 0.01;
         } else if (this.y <= height * 0.2) {
-          this.opacity -= 0.005; // ゆっくり消える
+          this.opacity -= 0.005;
         }
       }
 
       draw(c) {
         const s = this.baseSize;
-        // 翼の羽ばたきを表現するためのスケール（縦方向に伸縮）
         const wingFlap = Math.sin(this.flapAngle) * 0.6 + 0.3; 
         
         c.save();
         c.translate(this.x, this.y);
-        // わずかにランダムな傾きを付加
         c.rotate(Math.sin(this.y * 0.01 + this.phase) * 0.1);
 
         const colorVal = 255;
         c.fillStyle = `rgba(${colorVal}, ${colorVal}, ${colorVal}, ${Math.max(0, this.opacity)})`;
-        // 線を少し柔らかい色に
         c.strokeStyle = `rgba(216, 195, 140, ${Math.max(0, this.opacity * 0.7)})`;
         c.lineWidth = 1;
-        c.lineJoin = 'round'; // 角を丸く
+        c.lineJoin = 'round';
 
-        // 1. 体・尾・頭（嘴）
-        c.beginPath();
-        c.moveTo(0, -s * 0.2);       // 体中央
-        c.lineTo(s * 0.1, s * 0.6);   // 尾の付け根
-        c.lineTo(0, s);              // 尾の先端
-        c.lineTo(-s * 0.1, s * 0.6);  // 尾の付け根2
-        c.lineTo(0, -s * 0.2);       // 体中央に戻る
-        c.closePath();
-        c.fill();
-        c.stroke();
-
-        // 頭と嘴
+        // 体・尾
         c.beginPath();
         c.moveTo(0, -s * 0.2);
-        c.lineTo(0, -s * 0.8);        // 首の先端
-        c.lineTo(-s * 0.3, -s * 0.9); // 嘴
-        c.stroke();
-
-        // 2. 左翼（羽ばたきで形状が変わる）
-        c.beginPath();
-        c.moveTo(0, -s * 0.1);              // 肩
-        c.lineTo(-s * 1.2, -s * 0.4 * wingFlap); // 翼先端
-        c.lineTo(-s * 0.3, s * 0.3);         // 翼下部
-        c.lineTo(-s * 0.1, s * 0.1);         // 体への戻り
+        c.lineTo(s * 0.1, s * 0.6);
+        c.lineTo(0, s);
+        c.lineTo(-s * 0.1, s * 0.6);
+        c.lineTo(0, -s * 0.2);
         c.closePath();
         c.fill();
         c.stroke();
 
-        // 左翼の折り目
+        // 頭
+        c.beginPath();
+        c.moveTo(0, -s * 0.2);
+        c.lineTo(0, -s * 0.8);
+        c.lineTo(-s * 0.3, -s * 0.9);
+        c.stroke();
+
+        // 左翼
+        c.beginPath();
+        c.moveTo(0, -s * 0.1);
+        c.lineTo(-s * 1.2, -s * 0.4 * wingFlap);
+        c.lineTo(-s * 0.3, s * 0.3);
+        c.lineTo(-s * 0.1, s * 0.1);
+        c.closePath();
+        c.fill();
+        c.stroke();
+
         c.beginPath();
         c.moveTo(-s * 0.1, s * 0.1);
         c.lineTo(-s * 0.6, -s * 0.1 * wingFlap);
         c.stroke();
 
-        // 3. 右翼
+        // 右翼
         c.beginPath();
-        c.moveTo(0, -s * 0.1);              // 肩
-        c.lineTo(s * 1.2, -s * 0.4 * wingFlap);  // 翼先端
-        c.lineTo(s * 0.3, s * 0.3);          // 翼下部
-        c.lineTo(s * 0.1, s * 0.1);          // 体への戻り
+        c.moveTo(0, -s * 0.1);
+        c.lineTo(s * 1.2, -s * 0.4 * wingFlap);
+        c.lineTo(s * 0.3, s * 0.3);
+        c.lineTo(s * 0.1, s * 0.1);
         c.closePath();
         c.fill();
         c.stroke();
 
-        // 右翼の折り目
         c.beginPath();
         c.moveTo(s * 0.1, s * 0.1);
         c.lineTo(s * 0.6, -s * 0.1 * wingFlap);
@@ -386,7 +399,6 @@
       const centerX = width * 0.5;
       for (let i = 0; i < count; i++) {
         setTimeout(() => {
-          // 中央付近から、少し散らして生成
           cranes.push(new Crane(centerX + (Math.random() - 0.5) * 160, height + 10));
         }, i * 250);
       }
